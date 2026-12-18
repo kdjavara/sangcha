@@ -58,8 +58,8 @@ legend small{font-weight:400;color:var(--mute);font-size:13px}
 .ex input:not([type]){min-height:42px;padding:8px 12px}
 </style>
 <form id="f" autocomplete="off">
-  <div id="drop" role="button" tabindex="0"><b>인수증 엑셀 첨부하면 자동 입력</b><span>엑셀 파일(.xlsx)을 끌어놓거나 눌러서 선택</span>
-    <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden></div>
+  <div id="drop" role="button" tabindex="0"><b>인수증 첨부하면 자동 입력</b><span>캡처·사진·엑셀을 끌어놓거나 눌러서 선택 · PC는 캡처 후 Ctrl+V</span>
+    <input id="file" type="file" accept="image/*,.xlsx,.xls,.csv" hidden></div>
   <p id="rstat" aria-live="polite"></p>
   <label>기사님 연락처 <small>문자 받을 번호 · 비워두면 문자앱에서 직접 선택</small>
     <input id="phone" type="tel" inputmode="tel" placeholder="010-0000-0000"></label>
@@ -273,13 +273,91 @@ function localParse(rows){
   return {company,product,place:/차양/.test(pk)?PS:'',dest:addr||after(['하차지정보','하차지']),fare,
     loadDate:after(['상차일']),arrDate:after(['하차일']),siteTel:after(['인수담당자','현장인수자','담당자'],true),memo:after(['메모'])||memo2};
 }
+function parseText(txt){
+  const FIX=[[/[작칙]불/g,'착불'],[/착블/g,'착불'],[/선블/g,'선불'],[/미사님/g,'이사님'],[/가리게/g,'가리개'],[/훼스/g,'헨스']];
+  const lines=txt.split(/\r?\n/).map(l=>{FIX.forEach(([a,b])=>l=l.replace(a,b));return l.replace(/[|\[\]!~。]/g,' ').replace(/^[\s._ㅇ'",\-]+/,'').replace(/\s+$/,'')}).filter(l=>l.trim());
+  const n=s=>s.replace(/\s/g,'');
+  const PH=/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/;
+  const clean=s=>s.replace(/^[\s:：;>_\-.。、,'"]+/,'').replace(/[\s'"`]+$/,'').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/\s{2,}/g,' ').trim();
+  /* 라벨 뒤 값: 라벨(띄어쓰기 무시) 찾고 그 뒤 텍스트 */
+  const val=(labels,stopRe)=>{for(const l of lines){
+      for(const lab of labels){const re=new RegExp(lab.split('').join('\\s*')+'(?!\\s*정보|\\s*주\\s*소)');
+        const m=l.match(re);if(!m)continue;let rest=l.slice(m.index+m[0].length).replace(/^[\s:：;>_\-.。、,'"]+/,'');rest=rest.split(/\s{4,}/)[0];if(stopRe){const s=rest.search(stopRe);if(s>=0)rest=rest.slice(0,s)}
+        return clean(rest)}}return ''};
+  const addr=val(['하차주소']);
+  let company=val(['업체명'])||val(['보내는곳']);
+  if(!company&&addr)company=val(['하차지']);
+  const dest=addr||val(['하차지정보'])||val(['하차지']);
+  let fare='';
+  for(const l of lines){const i=l.search(/운\s*임/);if(i<0)continue;let r=l.slice(i).replace(/^운\s*임\s*(청\s*구\s*확\s*인)?/,'');fare=clean(r);break}
+  let siteTel='';
+  for(const l of lines){if(/강동자바라/.test(l))continue;if(/(담\s*_?\s*당\s*자|인\s*수\s*자|현\s*장)/.test(l)&&PH.test(l)){let r=l.slice(l.search(PH));const s=r.search(/운\s*임/);if(s>=0)r=r.slice(0,s);siteTel=clean(r.replace(/\s\.(?=\d)/g,' ').replace(/\s+/g,' ').replace(/\)\s*(?=0)/,'), '));break}}
+  const loadDate=val(['상차일'],/하\s*차\s*일/).replace(/^[\/\s.]+/,'').trim();
+  const arrDate=val(['하차일']).replace(/^[\/\s.]+/,'').trim();
+  let memo=val(['메모']);
+  const STOP=/^(메\s*모|업\s*체|하\s*차|인\s*수|담\s*당|운\s*임|차\s*종|현\s*장|출\s*발|보내는)/;
+  const hi=lines.findIndex(l=>/규\s*격/.test(l));const parts=[];
+  if(hi>=0)for(let k=hi+1;k<lines.length;k++){const l=lines[k].trim();if(STOP.test(l))break;
+    const g=l.split(/\s{2,}/).map(s=>s.trim()).filter(s=>s&&!/^(0\s*)+$/.test(s)&&s.length>0);
+    if(!/[가-힣]{2}|\d\*\d/.test(l))continue; // 점선 같은 잡글자 줄은 건너뜀
+    const isProd=g.length>=2||/\*/.test(l);
+    if(!isProd){if(parts.length&&!memo)memo=l;continue}
+    if(/^\d+$/.test(g[g.length-1])&&g.length>=2)g[g.length-1]+='개';
+    parts.push(g.join(' ').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/\s+/g,' '))}
+  const product=parts.reduce((a,s)=>a?(/,$/.test(a)?a+' '+s:a+', '+s):s,'');
+  const place=lines.some(l=>/픽업|차양|업은.*쪽으/.test(l))?PS:'';
+  return {company,product,dest,fare,place,loadDate,arrDate,siteTel,memo};
+}
+
+/* ---- 사진 글자 인식 (무료, 브라우저 안에서 처리) ---- */
+let ocrW=null;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function getOCR(){
+  if(ocrW)return ocrW;
+  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  ocrW=await Tesseract.createWorker('kor',1,{langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/kor/4.0.0',
+    logger:m=>{if(m.status==='loading language traineddata'&&m.progress<1)stat('글자 인식 준비 중… '+Math.round(m.progress*100)+'% (처음 한 번만 받아요)');
+      else if(m.status==='recognizing text')stat('인수증 읽는 중… '+Math.round(m.progress*100)+'%')}});
+  await ocrW.setParameters({preserve_interword_spaces:'1'});
+  return ocrW;
+}
+/* 흑백·확대·표 선 지우기 → 노란 칸, 빨간 글씨도 잘 읽히게 */
+function prep(file){
+  return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{URL.revokeObjectURL(u);
+      const s=Math.min(2,2600/Math.max(img.width,img.height)),W=Math.round(img.width*s),H=Math.round(img.height*s);
+      const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+      x.imageSmoothingQuality='high';x.drawImage(img,0,0,W,H);
+      const d=x.getImageData(0,0,W,H),px=d.data,dark=new Uint8Array(W*H);
+      for(let i=0;i<W*H;i++){const g=.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];dark[i]=g<170?1:0}
+      const kill=new Uint8Array(W*H),HL=Math.round(40*s),VL=Math.round(30*s);
+      for(let y=0;y<H;y++){let st=-1;for(let xx=0;xx<=W;xx++){const on=xx<W&&dark[y*W+xx];if(on&&st<0)st=xx;if(!on&&st>=0){if(xx-st>=HL)for(let k=st;k<xx;k++)kill[y*W+k]=1;st=-1}}}
+      for(let xx=0;xx<W;xx++){let st=-1;for(let y=0;y<=H;y++){const on=y<H&&dark[y*W+xx];if(on&&st<0)st=y;if(!on&&st>=0){if(y-st>=VL)for(let k=st;k<y;k++)kill[k*W+xx]=1;st=-1}}}
+      /* 점선(끊어진 가는 선)도 지우기: 작은 틈을 이어서 길게 이어지고, 위아래 4px이 비어 있으면 선 */
+      const GAP=Math.round(3*s),LONG=Math.round(100*s),OFF=Math.round(2*s)+1;
+      const dens=(yy,a,b2)=>{if(yy<0||yy>=H)return 0;let c2=0;for(let k=a;k<b2;k++)c2+=dark[yy*W+k];return c2/(b2-a)};
+      for(let y=0;y<H;y++){let st=-1,last=-1;
+        for(let xx=0;xx<=W;xx++){const on=xx<W&&dark[y*W+xx];
+          if(on){if(st<0)st=xx;last=xx}
+          else if(st>=0&&(xx-last>GAP||xx===W)){if(last-st>=LONG&&dens(y-OFF,st,last+1)<.15&&dens(y+OFF,st,last+1)<.15)for(let k=st;k<=last;k++)kill[y*W+k]=1;st=-1}}}
+      for(let i=0;i<W*H;i++){const v=dark[i]&&!kill[i]?0:255;px[i*4]=px[i*4+1]=px[i*4+2]=v;px[i*4+3]=255}
+      x.putImageData(d,0,0);c.toBlob(b=>b?ok(b):no(new Error('canvas')),'image/png')};
+    img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};img.src=u});
+}
+async function readImage(file){
+  stat('글자 인식 준비 중…');
+  const w=await getOCR();const blob=await prep(file);
+  const {data}=await w.recognize(blob);
+  fill(parseText(data.text||''));
+  stat('사진에서 읽은 내용을 채웠어요. 사진 인식은 글자가 조금 틀릴 수 있으니 꼭 확인하고 보내주세요.');
+}
 async function readFile(file){
   if(!file)return;
   const drop=$('drop');drop.classList.add('busy');
   try{
     const sample=sampleP?await sampleP:null;
     if(/^image\//.test(file.type)){
-      if(!sample){stat('사진·캡처는 읽을 수 없어요. 인수증 엑셀 파일을 첨부해 주세요.');return}
+      if(!sample){await readImage(file);return}
       const lim=await sample.limits?.().catch(()=>null);
       if(lim&&!lim.images){stat('지금은 사진 읽기를 쓸 수 없어요. 엑셀 파일로 첨부해 주세요.');return}
       stat('인수증 사진 읽는 중… (10초 정도)');
