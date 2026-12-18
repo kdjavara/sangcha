@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상차 안내문 보내기</title>
+<meta name="theme-color" content="#1d2bd8">
+<meta name="apple-mobile-web-app-title" content="상차안내">
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="화물 상차 안내 문자를 빠르게 만들어 보내는 작은 도구. 업체명, 제품명, 하차지, 출고장소, 운임을 입력하면 정해진 양식의 안내문이 완성되고 문자 보내기나 복사 버튼으로 바로 보낼 수 있다. 파란 문자 말풍선 미리보기와 최근 보낸 기록이 있다. 출고 안내, 배송 안내 문자 템플릿 생성기.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#62606b,#a3a2b3);--line:light-dark(#dcdce4,#2c2e44);--field:light-dark(#f4f4f8,#171a2b);--blue:#1d2bd8;--blue2:light-dark(#e8eaff,#1c2160)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0;font-weight:700;letter-spacing:-.02em}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding:22px 20px 20px}
+header div{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+header p{margin:0;opacity:.85;font-size:15px}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><div><h1>상차 안내문 보내기</h1><p>칸만 채우면 안내문이 완성돼요</p></div></header>
+<main>
+<style>
+form{display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:500;font-size:15px}
+label small{font-weight:400;color:var(--mute);font-size:13px}
+input,textarea{width:100%;min-height:48px;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--field)}
+textarea{resize:vertical;line-height:1.5}
+input:focus,textarea:focus{border-color:var(--blue);outline:none}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
+.chips button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+</style>
+<style>
+#drop{border:2px dashed var(--blue);border-radius:14px;padding:18px 16px;text-align:center;cursor:pointer;background:var(--blue2);display:grid;gap:4px}
+#drop b{font-size:17px}#drop span{font-size:14px;color:var(--mute)}
+#drop.over{background:var(--blue);color:#fff}#drop.over span{color:#fff}
+#drop.busy{opacity:.6;pointer-events:none}
+#rstat{margin:0;font-size:14px;min-height:20px;color:var(--mute)}
+fieldset{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:0;display:grid;gap:10px}
+legend{font-size:15px;font-weight:500;padding:0 6px}
+legend small{font-weight:400;color:var(--mute);font-size:13px}
+.ex{display:grid;grid-template-columns:auto 5.5em minmax(0,1fr);gap:8px;align-items:center;font-weight:400;font-size:15px}
+.ex input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--blue)}
+.ex input:not([type]){min-height:42px;padding:8px 12px}
+</style>
+<form id="f" autocomplete="off">
+  <div id="drop" role="button" tabindex="0"><b>인수증 엑셀 첨부하면 자동 입력</b><span>엑셀 파일(.xlsx)을 끌어놓거나 눌러서 선택</span>
+    <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden></div>
+  <p id="rstat" aria-live="polite"></p>
+  <label>기사님 연락처 <small>문자 받을 번호 · 비워두면 문자앱에서 직접 선택</small>
+    <input id="phone" type="tel" inputmode="tel" placeholder="010-0000-0000"></label>
+  <div class="row">
+    <label>업체명<input id="company" list="companyList" placeholder="예: 치코쏠라"></label>
+    <label>제품명<input id="product" placeholder="예: 사다리 2개"></label>
+  </div>
+  <label>하차지<textarea id="dest" rows="2" placeholder="예: 아산시 영인면토정로139"></textarea></label>
+  <div class="row">
+    <label>출고장소<input id="place" placeholder="예: C동 앞"><div class="chips" id="placeChips"></div></label>
+    <label>운임<input id="fare" placeholder="예: 착불"><div class="chips" id="fareChips"></div></label>
+  </div>
+  <fieldset><legend>추가 정보 <small>체크한 것만 안내문에 들어가요</small></legend>
+    <label class="ex"><input type="checkbox" id="inc_loadDate">상차일<input id="loadDate"></label>
+    <label class="ex"><input type="checkbox" id="inc_arrDate">하차일<input id="arrDate"></label>
+    <label class="ex"><input type="checkbox" id="inc_siteTel">현장 연락처<input id="siteTel"></label>
+    <label class="ex"><input type="checkbox" id="inc_memo">메모<input id="memo"></label>
+  </fieldset>
+  <label>착불 안내 <small id="noteHint">운임이 착불일 때만 붙어요 · 한 번 고치면 다음에도 그대로 남아요</small>
+    <textarea id="note" rows="2"></textarea></label>
+  <datalist id="companyList"></datalist>
+</form>
+
+<style>
+aside{position:sticky;top:16px;display:grid;gap:14px}
+@media(max-width:820px){aside{position:static}}
+.phone{background:var(--blue2);border-radius:22px;padding:18px 16px 20px}
+.phone .to{font-size:13px;color:var(--mute);text-align:center;margin-bottom:12px}
+.bubble{background:#3c7cf0;color:#fff;border-radius:20px;padding:14px 18px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:16px;line-height:1.55;margin-left:24px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.acts a,.acts button{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font-weight:700;text-decoration:none;cursor:pointer;border:0;font-size:16px}
+textarea.bubble{display:block;width:calc(100% - 24px);border:2px solid #fff;outline:2px solid var(--blue);min-height:220px;font-size:16px;resize:vertical}
+textarea.bubble[hidden]{display:none}
+.ed{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px}
+.ed span{flex:1 1 100%;font-size:13px;color:var(--blue);text-align:right;font-weight:500}
+.ed span:empty{display:none}
+.ed button{min-height:40px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--blue);background:var(--bg);color:var(--ink);cursor:pointer;font-size:14px;font-weight:500}
+#edit.on{background:var(--blue);color:#fff}
+#revert{border-color:var(--line)}
+#sms{background:var(--blue);color:#fff}
+#copy{background:var(--ink);color:var(--bg)}
+#reset{grid-column:1/-1;background:transparent;border:1.5px solid var(--line)!important;color:var(--ink);font-weight:500;min-height:44px}
+#msg{min-height:22px;font-size:14px;color:var(--blue);text-align:center;margin:0;font-weight:500}
+:root[data-theme=dark] #msg{color:#8f99ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #msg{color:#8f99ff}}
+</style>
+<aside>
+  <div class="phone"><div class="to" id="to">받는 사람: 미입력</div><div class="bubble" id="preview"></div>
+    <textarea id="editBox" class="bubble" rows="10" hidden aria-label="안내문 직접 수정"></textarea>
+    <div class="ed"><span id="edNote"></span><button type="button" id="revert" hidden>자동 문구로 되돌리기</button><button type="button" id="edit">수정하기</button></div></div>
+  <div class="acts">
+    <a id="sms" href="#">문자 보내기</a>
+    <button id="copy" type="button">복사하기</button>
+    <button id="reset" type="button">새로 작성</button>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+</aside>
+</main>
+
+<style>
+section{max-width:1100px;margin:0 auto;padding:0 16px 48px}
+section h2{font-size:20px;margin:0 0 10px}
+#hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+#hist button{width:100%;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;display:grid;gap:2px}
+#hist b{font-size:15px}#hist span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mute);font-size:14px}
+.tip{color:var(--mute);font-size:13px;margin-top:18px}
+</style>
+<section>
+  <h2>최근 보낸 안내</h2>
+  <ul id="hist"></ul>
+  <p class="empty" id="histEmpty">보내기나 복사를 누르면 여기에 쌓여요. 누르면 내용을 다시 불러와요.</p>
+  <p class="tip">PC에서는 [복사하기] 후 카톡·문자에 붙여넣기 하세요. 기록은 이 기기의 브라우저에만 저장돼요.</p>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const EX=[['상차일','loadDate'],['하차일','arrDate'],['현장 연락처','siteTel'],['메모','memo']];
+const F=['phone','company','product','dest','place','fare','note',...EX.map(e=>e[1])];
+const DEF={place:'C동 앞',fare:'착불',note:'※ 2층 사무실로 올라오지 마시고 바로 출고장으로 와주세요.'};
+const PC='C동 앞',PA='A동(후진으로 차 넣어주세요)',PS='차양쪽으로 가주세요';
+const PLACES=[PC,PA,PS],FARES=['착불','선불'];
+/* 제품명 키워드 → 출고장소. 위에서부터 먼저 맞는 것 적용, 없으면 C동 */
+const RULES=[[/방범창/,PC],[/자바라/,PA],[/차양|창가리개/,PS]];
+function autoPlace(){const p=$('place').value.trim(),pr=$('product').value;
+  if(p&&!PLACES.includes(p))return; // 직접 쓴 장소는 건드리지 않음
+  const r=RULES.find(([re])=>re.test(pr));$('place').value=r?r[1]:PC}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let defs=Object.assign({},DEF,store.get('kd-sangcha-defs',{}));
+let hist=store.get('kd-sangcha-hist',[]);
+let custom=null,editing=false;
+const out=()=>custom??text();
+
+function text(){
+  const v=k=>$(k).value.trim();
+  const lines=['[강동자바라 화물 상차 안내]'];
+  [['업체명','company'],['제품명','product'],['하차지','dest'],['출고장소','place'],['운임','fare']].forEach(([l,k])=>{if(v(k))lines.push(l+': '+v(k).replace(/\s*\n\s*/g,' '))});
+  EX.forEach(([l,k])=>{if($('inc_'+k).checked&&v(k))lines.push(l+': '+v(k))});
+  if(v('note')&&/착불/.test(v('fare')))lines.push('',v('note'));
+  return lines.join('\n');
+}
+function digits(){return $('phone').value.replace(/[^0-9]/g,'')}
+function smsHref(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  return 'sms:'+digits()+(ios?'&':'?')+'body='+encodeURIComponent(out());
+}
+function chips(id,list,field){
+  const recent=[...new Set([...list,...hist.map(h=>h[field]).filter(Boolean)])].slice(0,6);
+  const el=$(id);el.innerHTML='';
+  recent.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className=$(field).value.trim()===t?'on':'';b.onclick=()=>{$(field).value=t;render()};el.appendChild(b)});
+}
+function render(){
+  $('preview').textContent=out();
+  $('edNote').textContent=custom!==null?'직접 고친 문구로 보내요 · 위 칸을 바꿔도 문구는 그대로예요':'';
+  $('revert').hidden=custom===null;
+  $('noteHint').textContent=/착불/.test($('fare').value)?'착불이라 안내문에 붙어요 · 한 번 고치면 다음에도 그대로 남아요':'운임이 착불일 때만 붙어요 · 지금은 안 붙어요';
+  const d=$('phone').value.trim();
+  $('to').textContent='받는 사람: '+(d||'미입력');
+  $('sms').href=smsHref();
+  chips('placeChips',PLACES,'place');chips('fareChips',FARES,'fare');
+  const dl=$('companyList');dl.innerHTML='';
+  [...new Set(hist.map(h=>h.company).filter(Boolean))].forEach(c=>{const o=document.createElement('option');o.value=c;dl.appendChild(o)});
+  const ul=$('hist');ul.innerHTML='';
+  hist.forEach((h,i)=>{const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');b.type='button';t.textContent=(h.company||'업체 미입력')+' · '+(h.product||'');s.textContent=h.when+' · '+(h.dest||'');b.append(t,s);b.onclick=()=>{F.forEach(k=>{if(k in h)$(k).value=h[k]});custom=h.custom??null;setEdit(false);EX.forEach(([,k])=>$('inc_'+k).checked=!!h['inc_'+k]);render();flash('불러왔어요')};li.appendChild(b);ul.appendChild(li)});
+  $('histEmpty').style.display=hist.length?'none':'';
+}
+function flash(m){$('msg').textContent=m;clearTimeout(flash.t);flash.t=setTimeout(()=>$('msg').textContent='',2500)}
+function save(){
+  defs={place:PLACES.includes($('place').value)?PC:$('place').value,fare:$('fare').value,note:$('note').value};store.set('kd-sangcha-defs',defs);
+  const n=new Date(),p=x=>String(x).padStart(2,'0');
+  const rec={when:(n.getMonth()+1)+'/'+n.getDate()+' '+p(n.getHours())+':'+p(n.getMinutes())};F.forEach(k=>rec[k]=$(k).value);EX.forEach(([,k])=>rec['inc_'+k]=$('inc_'+k).checked);rec.custom=custom;
+  hist=[rec,...hist.filter(h=>!(h.company===rec.company&&h.product===rec.product&&h.dest===rec.dest))].slice(0,20);
+  store.set('kd-sangcha-hist',hist);render();
+}
+async function copy(){
+  const t=out();
+  try{await navigator.clipboard.writeText(t);}
+  catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove();}
+  save();flash('복사했어요. 카톡이나 문자에 붙여넣기 하세요');
+}
+function reset(){custom=null;setEdit(false);['phone','company','product','dest',...EX.map(e=>e[1])].forEach(k=>$(k).value='');EX.forEach(([,k])=>$('inc_'+k).checked=false);$('rstat').textContent='';['place','fare','note'].forEach(k=>$(k).value=defs[k]||'');render();$('phone').focus()}
+
+['place','fare','note'].forEach(k=>$(k).value=defs[k]||'');
+$('f').addEventListener('input',e=>{if(e.target.id==='product')autoPlace();render()});
+$('f').addEventListener('change',render);
+
+/* ---- 인수증 자동 입력 ---- */
+let sampleP=null;
+try{sampleP=window.claude?.use?window.claude.use('sample'):null}catch(e){sampleP=null}
+const stat=m=>$('rstat').textContent=m;
+const PROMPT=`아래는 강동자바라(스텐 구조물 공장)의 "물품(출고) 확인 인수증"입니다. 양식은 조금씩 다를 수 있어요.
+여기서 값을 읽어 JSON 하나만 출력하세요. 설명이나 코드블록 없이 JSON만.
+{"company":"","product":"","dest":"","fare":"","place":"","loadDate":"","arrDate":"","siteTel":"","memo":""}
+규칙:
+- company: 물건 받는 업체 이름. "업체명" 칸 값 → 비어 있으면 "보내는곳" 값 → 양식에 "하차지" 칸에 회사 이름이 있고 주소가 "하차주소"에 따로 있으면 그 "하차지" 회사 이름. "(주)" 같은 표기는 그대로.
+- product: 제품명, 규격, 수량을 "제품 규격 수량" 순서로. 수량이 숫자만 있으면 "개"를 붙임. 제품이 여러 줄이면 줄마다 이렇게 만들어 ", "로 이어붙임. 수량 없는 줄은 제품 규격만. 예: "자바라대문 550*650 2개", "창가리개(블.투명엠보) 1760*1550외 13개, 앵글절단 상200 하150"
+- dest: 하차 주소(하차지/하차지정보/하차주소 칸의 주소) 그대로.
+- fare: 운임 칸에 적힌 말을 그대로 (예: "착불", "합차, 착불", "인수자동일"). 없으면 "".
+- place: 표 위나 옆에 출고·픽업 위치 안내가 따로 적혀 있으면 짧게 (예: "픽업은 차양쪽으로 가주세요" → "차양쪽으로 가주세요"). 없으면 "".
+- loadDate: 상차일, arrDate: 하차일 (시간 메모가 붙어 있으면 그대로 포함, 예: "12월 18일 2시이후").
+- siteTel: 인수 담당자/현장인수자/담당자 전화번호와 이름·호칭. 번호가 여러 개면 모두 (예: "010-6504-1550(김진우이사님), 053-567-5677").
+- memo: 메모 칸이나 노란 강조 칸의 요청사항(예: "200하스너 같이 주세요"). 없으면 "".
+- 표에 없는 값은 지어내지 말고 "". 무시할 것: 맨 위 "강동자바라(전화번호)" 줄(우리 회사 번호), 맨 아래 고정 문구("출발전 먼저 도착지/하차지 통화…").`;
+
+function fill(d){
+  if(!d||typeof d!=='object')throw new Error('bad');
+  const set=(k,v)=>{if(typeof v==='string'&&v.trim())$(k).value=v.trim()};
+  ['company','product','dest','fare','loadDate','arrDate','siteTel','memo'].forEach(k=>set(k,d[k]));
+  if(typeof d.place==='string'&&d.place.trim()){const p=d.place.trim();$('place').value=/차양/.test(p)?PS:p}
+  else{$('place').value='';autoPlace()}
+  render();
+  stat('인수증 내용을 채웠어요. 틀린 곳 없는지 확인하고 보내주세요.');
+}
+function shrink(file){
+  return new Promise((ok)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{const m=1800,s=Math.min(1,m/Math.max(img.width,img.height));
+      if(s===1&&file.size<1.5e6){URL.revokeObjectURL(u);return ok(file)}
+      const c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);c.toBlob(b=>ok(b||file),'image/jpeg',.9)};
+    img.onerror=()=>{URL.revokeObjectURL(u);ok(file)};img.src=u;});
+}
+function loadXLSX(){
+  if(window.XLSX)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+}
+function localParse(rows){
+  const n=s=>String(s??'').replace(/\s/g,'');
+  const T=s=>String(s??'').trim();
+  /* 라벨 칸 뒤의 값. all=true면 그 줄 나머지 값을 모두 이어붙임 */
+  const after=(labels,all)=>{for(const r of rows)for(let i=0;i<r.length;i++){const c=n(r[i]).replace(/[:：/]+$/,'');
+    if(labels.some(l=>c===l||c.startsWith(l+':')||c.startsWith(l+'：'))){const inl=T(String(r[i]).split(/[:：]/).slice(1).join(':'));if(inl)return inl;
+      const rest=r.slice(i+1).map(T).filter(Boolean);if(all){const ph=rest.filter(x=>/\d{2,4}-\d{3,4}-\d{4}/.test(x));if(ph.length)return ph.join(', ')}if(rest.length)return rest[0]}}return ''};
+  const STOP=/^(메모|업체명|하차지|하차주소|하차지정보|인수|담당자|현장인수자|운임|차종|차량|보내는곳|출발전)/;
+  let product='',memo2='';
+  const hi=rows.findIndex(r=>r.some(c=>n(c).includes('규격')));
+  if(hi>=0){const parts=[];
+    for(let k=hi+1;k<rows.length;k++){const cells=rows[k].map(T).filter(Boolean);
+      if(!cells.length)continue;if(STOP.test(n(cells[0])))break;
+      const isProd=cells.length>=2||/\*/.test(cells.join(''));
+      if(!isProd){if(parts.length){memo2=memo2||cells.join(' ');continue}else continue}
+      if(/^\d+$/.test(cells[cells.length-1])&&cells.length>=2)cells[cells.length-1]+='개';
+      parts.push(cells.join(' '))}
+    product=parts.reduce((a,s)=>a?(/,$/.test(a)?a+' '+s:a+', '+s):s,'')}
+  const addr=after(['하차주소']);
+  const company=after(['업체명'])||after(['보내는곳'])||(addr?after(['하차지']):'');
+  const pk=rows.flat().map(T).find(c=>/픽업|차양쪽/.test(c))||'';
+  const fare=after(['운임','운임청구확인'])||((rows.flat().map(n).find(c=>/^운임.*(착불|선불)/.test(c))||'').match(/착불|선불/)||[''])[0];
+  return {company,product,place:/차양/.test(pk)?PS:'',dest:addr||after(['하차지정보','하차지']),fare,
+    loadDate:after(['상차일']),arrDate:after(['하차일']),siteTel:after(['인수담당자','현장인수자','담당자'],true),memo:after(['메모'])||memo2};
+}
+async function readFile(file){
+  if(!file)return;
+  const drop=$('drop');drop.classList.add('busy');
+  try{
+    const sample=sampleP?await sampleP:null;
+    if(/^image\//.test(file.type)){
+      if(!sample){stat('사진·캡처는 읽을 수 없어요. 인수증 엑셀 파일을 첨부해 주세요.');return}
+      const lim=await sample.limits?.().catch(()=>null);
+      if(lim&&!lim.images){stat('지금은 사진 읽기를 쓸 수 없어요. 엑셀 파일로 첨부해 주세요.');return}
+      stat('인수증 사진 읽는 중… (10초 정도)');
+      const blob=await shrink(file);
+      fill(await sample.json(PROMPT,{images:[blob],modelTier:'default'}));
+    }else{
+      stat('엑셀 읽는 중…');
+      await loadXLSX();
+      const wb=XLSX.read(await file.arrayBuffer());
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,blankrows:false,defval:'',raw:false});
+      if(sample){
+        try{const csv=XLSX.utils.sheet_to_csv(ws,{blankrows:false});fill(await sample.json(PROMPT+'\n\n[인수증 표 CSV]\n'+csv,{modelTier:'quick'}));return}
+        catch(e){if(e&&e.code==='rate_limited'){}}
+      }
+      fill(localParse(rows));
+    }
+  }catch(e){
+    if(e&&e.code==='not_granted')stat('Claude 사용 허용이 필요해요. 다시 첨부하면 허용 창이 떠요.');
+    else if(e&&e.code==='rate_limited')stat('잠깐 사용량이 많아요. 조금 뒤에 다시 첨부해 주세요.');
+    else stat('인수증을 못 읽었어요. 직접 입력해 주세요.');
+  }finally{drop.classList.remove('busy');$('file').value=''}
+}
+$('drop').addEventListener('click',()=>$('file').click());
+$('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
+$('file').addEventListener('change',e=>readFile(e.target.files[0]));
+['dragenter','dragover'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>readFile(e.dataTransfer.files[0]));
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.kind==='file'&&/^image\//.test(i.type));if(it){e.preventDefault();readFile(it.getAsFile())}});
+$('f').addEventListener('submit',e=>e.preventDefault());
+function setEdit(on){
+  editing=on;const e=$('editBox');
+  e.hidden=!on;$('preview').hidden=on;
+  $('edit').textContent=on?'수정 완료':'수정하기';$('edit').classList.toggle('on',on);
+  if(on){e.value=out();e.focus()}
+  render();
+}
+$('edit').addEventListener('click',()=>setEdit(!editing));
+$('editBox').addEventListener('input',e=>{custom=e.target.value===text()?null:e.target.value;render()});
+$('revert').addEventListener('click',()=>{custom=null;if(editing)$('editBox').value=text();render();flash('자동 문구로 되돌렸어요')});
+$('copy').addEventListener('click',copy);
+$('reset').addEventListener('click',reset);
+$('sms').addEventListener('click',()=>{save();flash('문자앱이 안 열리면 [복사하기]를 써주세요')});
+render();
+}
+</script>
+</body>
+</html>
